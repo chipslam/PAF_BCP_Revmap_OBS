@@ -1,20 +1,21 @@
 /*
  * Microsoft SQL Server Integration Services Script Component
  * -----------------------------------------------------------
- * Version: NVARCHAR Hash Output (for Legacy SSIS Compatibility)
+ * Version: Data Cleansing (TRIM) at the Gate
  *
  * Description:
- * This script is adapted for OLDER versions of SSIS and is designed
- * to output the RowHash as a hexadecimal string (NVARCHAR) instead
- * of raw bytes. This avoids compatibility issues with older SSIS versions.
+ * This script embodies the "Cleanse at the Gate" best practice.
+ * It trims leading and trailing whitespace from all relevant string
+ * columns as soon as they are read from the source file.
  *
- * Functionality:
- * 1. Receives all incoming rows from the upstream component.
- * 2. Concatenates all specified column values into a single string.
- * 3. Calculates the SHA256 hash, which results in a byte array.
- * 4. Converts the byte array into a 64-character hexadecimal string.
- * 5. Populates new output columns for the hash string and other audit fields.
- * 6. Creates a new row in the output buffer and copies all data.
+ * This ensures that:
+ * 1. The RowHash is calculated based on clean, consistent data,
+ * preventing unnecessary updates due to whitespace changes.
+ * 2. The data written to the staging table is already cleansed,
+ * ensuring high data quality throughout the database.
+ *
+ * It is designed for older SSIS versions and outputs the RowHash
+ * as a hexadecimal NVARCHAR string.
  */
 
 // Step 1: Import necessary namespaces
@@ -66,62 +67,65 @@ public class ScriptMain : UserComponent
     {
         var builder = new StringBuilder();
 
-        // === Append all columns for hash calculation (explicitly by name) ===
+        // === Part 1: Append CLEANED data for hash calculation ===
+        // We use .Trim() here to ensure the hash is consistent regardless of whitespace.
 
-        if (Row.Postcode_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.Postcode); } builder.Append("|");
-        if (Row.PostTown_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.PostTown); } builder.Append("|");
-        if (Row.DependantLocality_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DependantLocality); } builder.Append("|");
-        if (Row.DoubleDependantLocality_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DoubleDependantLocality); } builder.Append("|");
-        if (Row.ThoroughfareDescriptor_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.ThoroughfareDescriptor); } builder.Append("|");
-        if (Row.DepThoroughfareDescriptor_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DepThoroughfareDescriptor); } builder.Append("|");
-        if (Row.Buildingnumber_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.Buildingnumber); } builder.Append("|");
-        if (Row.BuildingName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.BuildingName); } builder.Append("|");
-        if (Row.SubBuildingName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SubBuildingName); } builder.Append("|");
-        if (Row.POBox_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.POBox); } builder.Append("|");
-        if (Row.DepartmentName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DepartmentName); } builder.Append("|");
-        if (Row.OrganisationName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.OrganisationName); } builder.Append("|");
-        if (Row.UDPRN_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.UDPRN); } builder.Append("|");
-        if (Row.PostCodeType_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.PostCodeType); } builder.Append("|");
-        if (Row.SUOrgIndicator_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SUOrgIndicator); } builder.Append("|");
-        if (Row.DelPointSuffix_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DelPointSuffix); } builder.Append("|");
-        if (Row.SCRAP1_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP1); } builder.Append("|");
-        if (Row.SCRAP2_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP2); } builder.Append("|");
-        if (Row.SCRAP3_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP3); } builder.Append("|");
-        if (Row.SCRAP4_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP4); } builder.Append("|");
+        if (Row.Postcode_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.Postcode.Trim()); } builder.Append("|");
+        if (Row.PostTown_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.PostTown.Trim()); } builder.Append("|");
+        if (Row.DependantLocality_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DependantLocality.Trim()); } builder.Append("|");
+        if (Row.DoubleDependantLocality_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DoubleDependantLocality.Trim()); } builder.Append("|");
+        if (Row.ThoroughfareDescriptor_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.ThoroughfareDescriptor.Trim()); } builder.Append("|");
+        if (Row.DepThoroughfareDescriptor_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DepThoroughfareDescriptor.Trim()); } builder.Append("|");
+        if (Row.Buildingnumber_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.Buildingnumber.Trim()); } builder.Append("|");
+        if (Row.BuildingName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.BuildingName.Trim()); } builder.Append("|");
+        if (Row.SubBuildingName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SubBuildingName.Trim()); } builder.Append("|");
+        if (Row.POBox_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.POBox.Trim()); } builder.Append("|");
+        if (Row.DepartmentName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DepartmentName.Trim()); } builder.Append("|");
+        if (Row.OrganisationName_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.OrganisationName.Trim()); } builder.Append("|");
+        if (Row.UDPRN_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.UDPRN.Trim()); } builder.Append("|");
+        if (Row.PostCodeType_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.PostCodeType.Trim()); } builder.Append("|");
+        if (Row.SUOrgIndicator_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SUOrgIndicator.Trim()); } builder.Append("|");
+        if (Row.DelPointSuffix_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.DelPointSuffix.Trim()); } builder.Append("|");
+        if (Row.SCRAP1_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP1.Trim()); } builder.Append("|");
+        if (Row.SCRAP2_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP2.Trim()); } builder.Append("|");
+        if (Row.SCRAP3_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP3.Trim()); } builder.Append("|");
+        if (Row.SCRAP4_IsNull) { builder.Append("[NULL]"); } else { builder.Append(Row.SCRAP4.Trim()); } builder.Append("|");
+
 
         // Create a new row in the output buffer for the downstream component.
         PAFDataWithHashBuffer.AddRow();
 
-        // === Copy original data from input buffer to the new output buffer row ===
+        // === Part 2: Copy CLEANED data from input buffer to the new output buffer row ===
+        // We use .Trim() again here to ensure the data stored in the database is clean.
         
-        if (!Row.Postcode_IsNull) PAFDataWithHashBuffer.Postcode = Row.Postcode;
-        if (!Row.PostTown_IsNull) PAFDataWithHashBuffer.PostTown = Row.PostTown;
-        if (!Row.DependantLocality_IsNull) PAFDataWithHashBuffer.DependantLocality = Row.DependantLocality;
-        if (!Row.DoubleDependantLocality_IsNull) PAFDataWithHashBuffer.DoubleDependantLocality = Row.DoubleDependantLocality;
-        if (!Row.ThoroughfareDescriptor_IsNull) PAFDataWithHashBuffer.ThoroughfareDescriptor = Row.ThoroughfareDescriptor;
-        if (!Row.DepThoroughfareDescriptor_IsNull) PAFDataWithHashBuffer.DepThoroughfareDescriptor = Row.DepThoroughfareDescriptor;
-        if (!Row.Buildingnumber_IsNull) PAFDataWithHashBuffer.Buildingnumber = Row.Buildingnumber;
-        if (!Row.BuildingName_IsNull) PAFDataWithHashBuffer.BuildingName = Row.BuildingName;
-        if (!Row.SubBuildingName_IsNull) PAFDataWithHashBuffer.SubBuildingName = Row.SubBuildingName;
-        if (!Row.POBox_IsNull) PAFDataWithHashBuffer.POBox = Row.POBox;
-        if (!Row.DepartmentName_IsNull) PAFDataWithHashBuffer.DepartmentName = Row.DepartmentName;
-        if (!Row.OrganisationName_IsNull) PAFDataWithHashBuffer.OrganisationName = Row.OrganisationName;
-        if (!Row.UDPRN_IsNull) PAFDataWithHashBuffer.UDPRN = Row.UDPRN;
-        if (!Row.PostCodeType_IsNull) PAFDataWithHashBuffer.PostCodeType = Row.PostCodeType;
-        if (!Row.SUOrgIndicator_IsNull) PAFDataWithHashBuffer.SUOrgIndicator = Row.SUOrgIndicator;
-        if (!Row.DelPointSuffix_IsNull) PAFDataWithHashBuffer.DelPointSuffix = Row.DelPointSuffix;
-        if (!Row.SCRAP1_IsNull) PAFDataWithHashBuffer.SCRAP1 = Row.SCRAP1;
-        if (!Row.SCRAP2_IsNull) PAFDataWithHashBuffer.SCRAP2 = Row.SCRAP2;
-        if (!Row.SCRAP3_IsNull) PAFDataWithHashBuffer.SCRAP3 = Row.SCRAP3;
-        if (!Row.SCRAP4_IsNull) PAFDataWithHashBuffer.SCRAP4 = Row.SCRAP4;
+        if (!Row.Postcode_IsNull) PAFDataWithHashBuffer.Postcode = Row.Postcode.Trim();
+        if (!Row.PostTown_IsNull) PAFDataWithHashBuffer.PostTown = Row.PostTown.Trim();
+        if (!Row.DependantLocality_IsNull) PAFDataWithHashBuffer.DependantLocality = Row.DependantLocality.Trim();
+        if (!Row.DoubleDependantLocality_IsNull) PAFDataWithHashBuffer.DoubleDependantLocality = Row.DoubleDependantLocality.Trim();
+        if (!Row.ThoroughfareDescriptor_IsNull) PAFDataWithHashBuffer.ThoroughfareDescriptor = Row.ThoroughfareDescriptor.Trim();
+        if (!Row.DepThoroughfareDescriptor_IsNull) PAFDataWithHashBuffer.DepThoroughfareDescriptor = Row.DepThoroughfareDescriptor.Trim();
+        if (!Row.Buildingnumber_IsNull) PAFDataWithHashBuffer.Buildingnumber = Row.Buildingnumber.Trim();
+        if (!Row.BuildingName_IsNull) PAFDataWithHashBuffer.BuildingName = Row.BuildingName.Trim();
+        if (!Row.SubBuildingName_IsNull) PAFDataWithHashBuffer.SubBuildingName = Row.SubBuildingName.Trim();
+        if (!Row.POBox_IsNull) PAFDataWithHashBuffer.POBox = Row.POBox.Trim();
+        if (!Row.DepartmentName_IsNull) PAFDataWithHashBuffer.DepartmentName = Row.DepartmentName.Trim();
+        if (!Row.OrganisationName_IsNull) PAFDataWithHashBuffer.OrganisationName = Row.OrganisationName.Trim();
+        if (!Row.UDPRN_IsNull) PAFDataWithHashBuffer.UDPRN = Row.UDPRN.Trim();
+        if (!Row.PostCodeType_IsNull) PAFDataWithHashBuffer.PostCodeType = Row.PostCodeType.Trim();
+        if (!Row.SUOrgIndicator_IsNull) PAFDataWithHashBuffer.SUOrgIndicator = Row.SUOrgIndicator.Trim();
+        if (!Row.DelPointSuffix_IsNull) PAFDataWithHashBuffer.DelPointSuffix = Row.DelPointSuffix.Trim();
+        if (!Row.SCRAP1_IsNull) PAFDataWithHashBuffer.SCRAP1 = Row.SCRAP1.Trim();
+        if (!Row.SCRAP2_IsNull) PAFDataWithHashBuffer.SCRAP2 = Row.SCRAP2.Trim();
+        if (!Row.SCRAP3_IsNull) PAFDataWithHashBuffer.SCRAP3 = Row.SCRAP3.Trim();
+        if (!Row.SCRAP4_IsNull) PAFDataWithHashBuffer.SCRAP4 = Row.SCRAP4.Trim();
         
-        // === Populate the new audit and calculated columns ===
+        // === Part 3: Populate the new audit and calculated columns ===
 
-        // Split Postcode into Outcode and Incode
+        // Split Postcode into Outcode and Incode using the CLEANED postcode value
         if (!Row.Postcode_IsNull)
         {
             string postcode = Row.Postcode.Trim();
-            int spaceIndex = postcode.LastIndexOf(' '); // Use LastIndexOf for robustness
+            int spaceIndex = postcode.LastIndexOf(' ');
 
             if (spaceIndex > 0 && spaceIndex < postcode.Length - 1)
             {
@@ -130,7 +134,7 @@ public class ScriptMain : UserComponent
             }
             else
             {
-                PAFDataWithHashBuffer.Outcode = postcode; // If no space, it's all Outcode
+                PAFDataWithHashBuffer.Outcode = postcode;
                 PAFDataWithHashBuffer.Incode_IsNull = true;
             }
         }
@@ -144,17 +148,14 @@ public class ScriptMain : UserComponent
         PAFDataWithHashBuffer.Username = this.executedByUser;
         PAFDataWithHashBuffer.CreatedDatetime = DateTime.Now;
 
-        // === Calculate and assign the RowHash as a Hexadecimal String ===
+        // === Part 4: Calculate and assign the RowHash as a Hexadecimal String ===
         if (builder.Length > 0)
         {
             byte[] inputBytes = Encoding.UTF8.GetBytes(builder.ToString());
             byte[] hashBytes = sha256Hasher.ComputeHash(inputBytes);
 
-            // *** THE KEY CHANGE IS HERE ***
-            // Convert the byte array into a 64-character hexadecimal string.
             string hashString = BitConverter.ToString(hashBytes).Replace("-", "");
 
-            // Assign the resulting string to the output column.
             PAFDataWithHashBuffer.RowHash = hashString;
         }
     }
